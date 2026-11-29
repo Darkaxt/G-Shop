@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import '../../models/library_identity.dart';
 import 'drive_metadata_api.dart';
@@ -30,6 +32,7 @@ class CataloguePublisher {
       this.log});
 
   final summary = CataloguePublishSummary();
+  final _flat = <String, bool>{};
   final _siblings = <String, Set<String>>{};
   Map<String, String>? _savedFolders;
 
@@ -143,7 +146,10 @@ class CataloguePublisher {
     }
     final assets = <Map<String, Object?>>[];
     final writes = <String, File>{};
-    for (final entry in MetadataCloudLibrary.resources(packet).entries) {
+    final placeholders = await _placeholders(packet);
+    for (final entry
+        in MetadataCloudLibrary.resources(packet, placeholders: placeholders)
+            .entries) {
       final name = entry.key;
       final video = name.endsWith('.mp4');
       final mediaKey = video
@@ -289,6 +295,47 @@ class CataloguePublisher {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// Stored bodies that are one flat colour: provider stubs such as
+  /// ScreenScraper's green-screen backs. Real art never compresses this small,
+  /// so only bodies under 60 KB are decoded.
+  Future<Set<String>> _placeholders(Map<String, dynamic> packet) async {
+    final result = <String>{};
+    for (final row in packet['artwork'] as List) {
+      final key = row['media_key'] as String;
+      final flat = _flat[key] ??= await () async {
+        if (((row['byte_length'] as int?) ?? 1 << 30) > 60000) return false;
+        final file =
+            File(p.join(store.root.path, 'artwork', row['filename'] as String));
+        if (!await file.exists()) return false;
+        return isFlatImage(await file.readAsBytes());
+      }();
+      if (flat) result.add(key);
+    }
+    return result;
+  }
+
+  /// True when a face-sized image (at least 64 px each way), reduced to
+  /// 48 px, has at most eight colours.
+  static bool isFlatImage(List<int> bytes) {
+    final decoded = img.decodeImage(Uint8List.fromList(bytes));
+    if (decoded == null || decoded.width < 64 || decoded.height < 64) {
+      return false;
+    }
+    final small = img.copyResize(decoded,
+        width: decoded.width >= decoded.height ? 48 : null,
+        height: decoded.width < decoded.height ? 48 : null,
+        interpolation: img.Interpolation.average);
+    final colours = <int>{};
+    for (final pixel in small) {
+      colours.add(((pixel.r.toInt() & 255) << 24) |
+          ((pixel.g.toInt() & 255) << 16) |
+          ((pixel.b.toInt() & 255) << 8) |
+          (pixel.a.toInt() & 255));
+      if (colours.length > 8) return false;
     }
     return true;
   }

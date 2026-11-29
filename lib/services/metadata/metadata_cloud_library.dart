@@ -511,11 +511,27 @@ class MetadataCloudLibrary {
     return regions ?? const [];
   }
 
-  static Map<String, MetadataMedia> resources(Map<String, dynamic> packet) {
+  /// Faces that are never legitimately one flat colour. A provider offer whose
+  /// stored body is a flat stub (e.g. a green-screen back) is not artwork.
+  static const placeholderRoles = {'box-2D', 'box-2D-back', 'support-texture'};
+
+  static Map<String, MetadataMedia> resources(Map<String, dynamic> packet,
+      {Set<String> placeholders = const {}}) {
     final platform = packet['platform'] as String;
+    MetadataRecord parse(String raw) {
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      final record = MetadataRecord.fromJson(json);
+      final keep = record.media
+          .where((m) => !(placeholderRoles.contains(m.type) &&
+              placeholders.contains(MetadataArtworkCache.key(m))))
+          .toList();
+      if (keep.length == record.media.length) return record;
+      return MetadataRecord.fromJson(
+          {...json, 'media': [for (final m in keep) m.toJson()]});
+    }
+
     final records = (packet['records'] as List)
-        .map((r) =>
-            MetadataRecord.fromJson(jsonDecode(r['record_json'] as String)))
+        .map((r) => parse(r['record_json'] as String))
         .toList()
       ..sort((a, b) {
         // A retail 'reference' record (COVERAGE-FACTS-01) holds only the

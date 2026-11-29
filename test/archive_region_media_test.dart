@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:g_shop/models/scraped_metadata.dart';
+import 'package:g_shop/services/metadata/catalogue_publisher.dart';
+import 'package:g_shop/services/metadata/metadata_artwork_cache.dart';
 import 'package:g_shop/services/metadata/metadata_cloud_library.dart';
 
 // An edition without classified regions publishes the faces of its archives'
@@ -107,6 +110,34 @@ void main() {
       ],
     });
     expect(resources['box-back.png']?.url, 'https://x/box-2D-back-us');
+  });
+
+  test('a flat placeholder back yields to another region', () {
+    final green = m('box-2D-back', 'eu');
+    final resources = MetadataCloudLibrary.resources({
+      'platform': 'nes',
+      'records': [
+        row([m('box-2D', 'eu'), green, m('box-2D-back', 'us')],
+            'Game (Europe).7z')
+      ],
+    }, placeholders: {
+      MetadataArtworkCache.key(green)
+    });
+    expect(resources['box-back.png']?.url, 'https://x/box-2D-back-us');
+  });
+
+  test('flat image detection', () {
+    final flat = img.Image(width: 300, height: 200)
+      ..clear(img.ColorRgb8(0, 255, 0));
+    expect(CataloguePublisher.isFlatImage(img.encodePng(flat)), isTrue);
+    final art = img.Image(width: 300, height: 200);
+    for (final px in art) {
+      px
+        ..r = (px.x * 7) % 256
+        ..g = (px.y * 5) % 256
+        ..b = (px.x * px.y) % 256;
+    }
+    expect(CataloguePublisher.isFlatImage(img.encodePng(art)), isFalse);
   });
 
   test('archive region tags', () {
