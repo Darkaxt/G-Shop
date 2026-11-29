@@ -359,16 +359,20 @@ def main():
         box_region = next((r for r in fits + stand_ins if offered.get(('Box - Front', r))), None)
         if box_region and not {'box-2D', 'box-2D-back'} <= present:
             for kind, role in FACES.items():
-                names = offered.get((kind, box_region))
+                # The front's region supplies every face it has; a face it lacks
+                # comes from the next fitting region (e.g. a World front with the
+                # North American back and spine of the same product).
+                region = next((r for r in [box_region] + fits + stand_ins if offered.get((kind, r))), None)
+                names = offered.get((kind, region)) if region else None
                 if names and role not in present:
                     body = fetch(names[0])
                     try:
                         if role == 'box-2D' and translated:
                             with Image.open(io.BytesIO(body)) as front:
-                                add(role, names[0], box_region,
+                                add(role, names[0], region,
                                     sticker(front, language(archive)), original=body)
                         else:
-                            add(role, names[0], box_region, body)
+                            add(role, names[0], region, body)
                     except (OSError, ValueError, Image.DecompressionBombError) as error:
                         report['faceUnreadable'] += 1
                         print('face unreadable', archive, kind, error, file=sys.stderr)
