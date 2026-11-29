@@ -65,6 +65,8 @@ void main() {
     expect(ImportedArtworkReference.fromJson(value).toJson(), value);
     final dendy = {...value, 'overlay': 'dendySticker'};
     expect(ImportedArtworkReference.fromJson(dendy).toJson(), dendy);
+    final flag = {...value, 'overlay': 'languageSticker'};
+    expect(ImportedArtworkReference.fromJson(flag).toJson(), flag);
     expect(() => ImportedArtworkReference.fromJson({...value, 'overlay': 'logo'}),
         throwsFormatException);
   });

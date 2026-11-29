@@ -324,10 +324,13 @@ class ImportedArtworkReference {
                 reconstruction == 'regionalPackaging' && sourceRegion == null) ||
         (sourceId == 'thecoverproject') != (reconstruction == 'fanCover') ||
         (sourceId == 'gshop') != (reconstruction == 'generatedLabel') ||
-        // Stickers drawn over an original front: a fan translation, or a Dendy
-        // release showing its official game's box (owner rulings 2026-11-26/27).
+        // Stickers drawn over an original front: a fan translation, a Dendy
+        // release showing its official game's box (owner rulings 2026-11-26/27),
+        // or a country edition with no surviving face of its own showing the
+        // English edition's with the country's flag (owner ruling 2026-11-29).
         overlay != null &&
-            !{'translationSticker', 'dendySticker'}.contains(overlay) ||
+            !{'translationSticker', 'dendySticker', 'languageSticker'}
+                .contains(overlay) ||
         !{'launchbox', 'nintandbox', 'screenscraper', 'thecoverproject', 'gshop'}
             .contains(sourceId) ||
         assetId.isEmpty ||

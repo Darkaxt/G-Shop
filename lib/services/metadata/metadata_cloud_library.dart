@@ -459,6 +459,58 @@ class MetadataCloudLibrary {
         '${game.title}${qualifiers.isEmpty ? '' : ' (${qualifiers.join(', ')})'}');
   }
 
+  static const _noIntroRegions = {
+    'USA': 'us',
+    'Europe': 'eu',
+    'Japan': 'jp',
+    'World': 'wor',
+    'France': 'fr',
+    'Germany': 'de',
+    'Spain': 'sp',
+    'Italy': 'it',
+    'Netherlands': 'nl',
+    'Sweden': 'se',
+    'Denmark': 'dk',
+    'Norway': 'no',
+    'Finland': 'fi',
+    'Portugal': 'pt',
+    'Australia': 'au',
+    'Korea': 'kr',
+    'China': 'cn',
+    'Taiwan': 'tw',
+    'United Kingdom': 'uk',
+    'Canada': 'ca',
+    'Brazil': 'br',
+    'Asia': 'asi',
+  };
+
+  /// Provider region codes from the archives' No-Intro region tag: the first
+  /// parenthesised group whose comma-separated parts are all region names.
+  /// Empty unless every named archive agrees.
+  static List<String> archiveRegions(Iterable<Object?> artifactsJson) {
+    final found = <String>{};
+    List<String>? regions;
+    for (final json in artifactsJson.whereType<String>()) {
+      final decoded = jsonDecode(json);
+      if (decoded is! List) continue;
+      for (final artifact in decoded) {
+        final path = artifact is Map ? artifact['displayPath'] : null;
+        if (path is! String) continue;
+        for (final group in RegExp(r'\(([^()]*)\)')
+            .allMatches(p.posix.basename(path))
+            .map((m) => m.group(1)!.split(',').map((s) => s.trim()))) {
+          if (group.every(_noIntroRegions.containsKey)) {
+            final codes = group.map((r) => _noIntroRegions[r]!).toList();
+            if (found.add(codes.join(',')) && found.length > 1) return const [];
+            regions = codes;
+            break;
+          }
+        }
+      }
+    }
+    return regions ?? const [];
+  }
+
   static Map<String, MetadataMedia> resources(Map<String, dynamic> packet) {
     final platform = packet['platform'] as String;
     final records = (packet['records'] as List)
@@ -487,32 +539,67 @@ class MetadataCloudLibrary {
       final regions =
           EditionIdentity.fromJson(jsonDecode(row['edition_json'] as String))
               .regions;
-      for (final media in MetadataArtworkCache.displayMedia(record,
-          regions: regions, includeVideo: true, includePackaging: true)) {
-        if ({'ss', 'screenshot'}.contains(media.type)) {
-          if (!screenshots.add(MetadataArtworkCache.key(media))) continue;
-          result[resourceName(media.type, platform, index: ++index)!] = media;
-        } else {
+      Map<String, MetadataMedia> select(List<String> regions) {
+        final chosen = <String, MetadataMedia>{};
+        for (final media in MetadataArtworkCache.displayMedia(record,
+            regions: regions, includeVideo: true, includePackaging: true)) {
+          if ({'ss', 'screenshot'}.contains(media.type)) continue;
           final name =
               resourceName(media.type, platform, index: media.memberIndex ?? 1);
-          if (name != null) result.putIfAbsent(name, () => media);
+          if (name != null) chosen.putIfAbsent(name, () => media);
+        }
+        final labels =
+            MetadataArtworkCache.physicalLabels(record, regions: regions);
+        if (labels.length == 1 &&
+            (labels.single.memberIndex == null ||
+                labels.single.memberIndex == 1)) {
+          chosen.putIfAbsent(
+              resourceName('support-texture', platform)!, () => labels.single);
+        } else if (labels.isNotEmpty &&
+            labels.every((m) => m.memberIndex != null) &&
+            labels.map((m) => m.memberIndex).toSet().length == labels.length) {
+          for (final label in labels) {
+            chosen.putIfAbsent(
+                'disc-${label.memberIndex!.toString().padLeft(2, '0')}.png',
+                () => label);
+          }
+        }
+        return chosen;
+      }
+
+      final selected = select(regions);
+      // An edition without classified regions still has a market: its
+      // archives' No-Intro region tag. It only chooses which region's offer
+      // of the same kind to ship (a 2D front never yields to a 3D render),
+      // and roles it cannot place keep the unclassified selection. Folder
+      // names and edition identity keep the classified regions.
+      if (regions.isEmpty) {
+        final market = archiveRegions([
+          row['artifacts_json'],
+          for (final b in (packet['bindings'] as List? ?? const []))
+            if (b['edition_id'] == record.editionId) b['artifacts_json']
+        ]);
+        if (market.isNotEmpty) {
+          for (final entry in select(market).entries) {
+            final current = selected[entry.key];
+            // Only a stored offer replaces a selection (never a synthesized
+            // provider request, such as a front inferred from the label).
+            if (current == null ||
+                current.type == entry.value.type &&
+                    record.media.any((m) => identical(m, entry.value))) {
+              selected[entry.key] = entry.value;
+            }
+          }
         }
       }
-      final labels =
-          MetadataArtworkCache.physicalLabels(record, regions: regions);
-      if (labels.length == 1 &&
-          (labels.single.memberIndex == null ||
-              labels.single.memberIndex == 1)) {
-        result.putIfAbsent(
-            resourceName('support-texture', platform)!, () => labels.single);
-      } else if (labels.isNotEmpty &&
-          labels.every((m) => m.memberIndex != null) &&
-          labels.map((m) => m.memberIndex).toSet().length == labels.length) {
-        for (final label in labels) {
-          result.putIfAbsent(
-              'disc-${label.memberIndex!.toString().padLeft(2, '0')}.png',
-              () => label);
-        }
+      for (final media in MetadataArtworkCache.displayMedia(record,
+          regions: regions, includeVideo: true, includePackaging: true)) {
+        if (!{'ss', 'screenshot'}.contains(media.type)) continue;
+        if (!screenshots.add(MetadataArtworkCache.key(media))) continue;
+        result[resourceName(media.type, platform, index: ++index)!] = media;
+      }
+      for (final entry in selected.entries) {
+        result.putIfAbsent(entry.key, () => entry.value);
       }
       final videos = record.media
           .where((m) => {'video', 'video-normalized'}.contains(m.type))
