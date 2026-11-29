@@ -70,6 +70,23 @@ def regions_of(name):
     return []
 
 
+def languages_of(name):
+    """Languages of a No-Intro name ("(En,Fr+De)"), or [] when untagged."""
+    for group in re.findall(r'\(([^()]*)\)', name.split('/')[-1]):
+        parts = [p.strip() for p in re.split(r'[,+]', group)]
+        if all(re.fullmatch(r'[A-Z][a-z]', p) for p in parts):
+            return parts
+    return []
+
+
+def placeholder(path):
+    """A published face that is one flat colour (e.g. a green-screen stub), not art."""
+    with Image.open(path) as face:
+        face = face.convert('RGB')
+        face.thumbnail((48, 48))
+        return face.getcolors(maxcolors=8) is not None
+
+
 # Flags, drawn here (simplified; no coats of arms). Each painter fills a w x h image.
 def _stripes(colours, vertical):
     def paint(d, w, h):
@@ -271,6 +288,9 @@ def main():
             codes = [ENGLISH[r] for r in regions if r in ENGLISH]
             if not codes or len(codes) != len(regions):
                 continue
+            languages = languages_of(name)
+            if languages and 'En' not in languages:
+                continue  # e.g. Madagascar (Europe) (Fr,De,Pt): a European box without English
             order = DONOR_ORDER[european]
             rank = (bool(REISSUE.search(name)), min(order.index(c) for c in codes), name)
             if best is None or rank < best[0]:
@@ -307,6 +327,9 @@ def main():
         for sibling in siblings[game] - {target}:
             rank = donor_rank(sibling, country in EUROPEAN)
             if rank and required <= set(ships.get(sibling, {})):
+                if any(placeholder(ships[sibling][role][0]) for role in required):
+                    report['placeholderDonorFace'] += 1
+                    continue
                 donors.append((rank, sibling))
         if not donors:
             report['noEnglishDonor'] += 1
