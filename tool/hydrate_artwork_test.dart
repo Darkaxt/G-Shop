@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:g_shop/services/metadata/catalogue_publisher.dart';
 import 'package:g_shop/services/metadata/metadata_artwork_cache.dart';
 import 'package:g_shop/services/metadata/metadata_cloud_library.dart';
 import 'package:g_shop/models/scraped_metadata.dart';
@@ -113,6 +114,7 @@ void main() {
 Future<Map<String, Set<String>>> _missing(
     SharedMetadataStore store, Set<String> platforms) async {
   final editions = <String>{};
+  final flat = <String, bool>{};
   await for (final packet in store.cloudPackets()) {
     if (platforms.isNotEmpty && !platforms.contains(packet['platform'])) {
       continue;
@@ -149,7 +151,11 @@ Future<Map<String, Set<String>>> _missing(
       for (final a in packet['artwork'] as List)
         a['media_key'] as String: a['filename'] as String
     };
-    for (final entry in MetadataCloudLibrary.resources(packet).entries) {
+    final placeholders =
+        await CataloguePublisher.placeholderKeys(packet, store.root, flat);
+    for (final entry in MetadataCloudLibrary.resources(packet,
+            placeholders: placeholders)
+        .entries) {
       if (entry.key.endsWith('.mp4')) continue;
       final key = MetadataArtworkCache.key(entry.value);
       if (!screenscraper.contains(key)) continue;

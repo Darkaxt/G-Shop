@@ -146,7 +146,7 @@ class CataloguePublisher {
     }
     final assets = <Map<String, Object?>>[];
     final writes = <String, File>{};
-    final placeholders = await _placeholders(packet);
+    final placeholders = await placeholderKeys(packet, store.root, _flat);
     for (final entry
         in MetadataCloudLibrary.resources(packet, placeholders: placeholders)
             .entries) {
@@ -302,14 +302,17 @@ class CataloguePublisher {
   /// Stored bodies that are one flat colour: provider stubs such as
   /// ScreenScraper's green-screen backs. Real art never compresses this small,
   /// so only bodies under 60 KB are decoded.
-  Future<Set<String>> _placeholders(Map<String, dynamic> packet) async {
+  static Future<Set<String>> placeholderKeys(
+      Map<String, dynamic> packet, Directory storeRoot,
+      [Map<String, bool>? cache]) async {
+    final memo = cache ?? <String, bool>{};
     final result = <String>{};
     for (final row in packet['artwork'] as List) {
       final key = row['media_key'] as String;
-      final flat = _flat[key] ??= await () async {
+      final flat = memo[key] ??= await () async {
         if (((row['byte_length'] as int?) ?? 1 << 30) > 60000) return false;
         final file =
-            File(p.join(store.root.path, 'artwork', row['filename'] as String));
+            File(p.join(storeRoot.path, 'artwork', row['filename'] as String));
         if (!await file.exists()) return false;
         return isFlatImage(await file.readAsBytes());
       }();
