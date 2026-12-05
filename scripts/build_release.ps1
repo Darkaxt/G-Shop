@@ -1,9 +1,12 @@
 param(
     [string]$FlutterRoot = 'D:/Tools/flutter-3.47.8',
     [string]$FlutterCommand = '',
-    [string]$JavaHome = 'D:/Tools/jdk25-microsoft/jdk-25.0.4.1+1',
+    [string]$JavaHome = 'D:/Tools/jdk25-microsoft/jdk-25.0.5.1+2',
     [string]$SigningDirectory = "$env:USERPROFILE/.android/rshop-release",
-    [string]$GateScript = "$env:USERPROFILE/.agents/skills/gradle-build-gate/scripts/invoke_gradle_build_gate.py",
+    [string]$CoordinatorClient = "$env:LOCALAPPDATA/Tools/llm-coordinator/bin/coordinator-client.exe",
+    # Native Gradle gate admission: the receipt from `gradle build-prepare`.
+    [Parameter(Mandatory)][string]$BuildTicket,
+    [Parameter(Mandatory)][int]$BuildAttempt,
     [string]$ThreadName = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -11,6 +14,8 @@ $previousJavaHome = $env:JAVA_HOME
 $env:JAVA_HOME = $JavaHome
 if (!$FlutterCommand) { $FlutterCommand = Join-Path $FlutterRoot 'bin/flutter.bat' }
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$keyProperties = Join-Path $projectRoot 'android/key.properties'
+if (Test-Path -LiteralPath $keyProperties) { throw 'android/key.properties already exists; refusing to overwrite it.' }
 Push-Location $projectRoot
 try {
     $flutterVersion = (& $FlutterCommand --version --machine | Out-String | ConvertFrom-Json)
@@ -38,14 +43,25 @@ try {
         throw 'Release registrant still contains dev-only plugins; no Gradle request submitted.'
     }
     . (Join-Path $PSScriptRoot 'release_signing.ps1') -SigningDirectory $SigningDirectory -LoadEnvironment
-    $gateArguments = @($GateScript, 'run', '--project', (Join-Path $projectRoot 'android'),
-        '--owner-task', 'Verify and package signed G-Shop release', '--kotlin-strategy', 'in-process')
+    # The native gate runs Gradle with the environment issued at build-prepare,
+    # so signing reaches Gradle through the git-ignored key.properties instead.
+    $esc = { param($v) $v.Replace('\', '\\').Replace(':', '\:').Replace('=', '\=') }
+    @("storeFile=$(& $esc $env:RSHOP_RELEASE_STORE_FILE.Replace('\', '/'))",
+      "storePassword=$(& $esc $env:RSHOP_RELEASE_STORE_PASSWORD)",
+      "keyAlias=$env:RSHOP_RELEASE_KEY_ALIAS",
+      "keyPassword=$(& $esc $env:RSHOP_RELEASE_KEY_PASSWORD)") |
+        Set-Content -LiteralPath $keyProperties -Encoding ascii
+    Remove-Item Env:/RSHOP_RELEASE_STORE_FILE, Env:/RSHOP_RELEASE_KEY_ALIAS, Env:/RSHOP_RELEASE_STORE_PASSWORD, Env:/RSHOP_RELEASE_KEY_PASSWORD
+    $gateArguments = @('gradle', 'run', '--project', (Join-Path $projectRoot 'android'),
+        '--build-ticket', $BuildTicket, '--build-attempt', "$BuildAttempt",
+        '--owner-task', 'Verify and package signed G-Shop release')
     if ($ThreadName) { $gateArguments += @('--thread-name', $ThreadName) }
     $gateArguments += @('--', ':app:testReleaseUnitTest', ':patch-engine:testReleaseUnitTest', ':app:assembleRelease', '-Ptarget-platform=android-arm64')
-    & python @gateArguments
+    & $CoordinatorClient @gateArguments
     $buildExit = $LASTEXITCODE
 } finally {
-    Remove-Item Env:/RSHOP_RELEASE_STORE_PASSWORD, Env:/RSHOP_RELEASE_KEY_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $keyProperties -ErrorAction SilentlyContinue
+    Remove-Item Env:/RSHOP_RELEASE_STORE_FILE, Env:/RSHOP_RELEASE_KEY_ALIAS, Env:/RSHOP_RELEASE_STORE_PASSWORD, Env:/RSHOP_RELEASE_KEY_PASSWORD -ErrorAction SilentlyContinue
     $env:JAVA_HOME = $previousJavaHome
     Pop-Location
 }

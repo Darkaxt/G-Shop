@@ -1,8 +1,8 @@
 # Maintained Android release toolchain
 
 G-Shop's local release entrypoint is `scripts/build_release.ps1`. It selects
-Flutter 3.47.8 at `D:/Tools/flutter-3.47.8` and Microsoft JDK 25.0.4.1+1 at
-`D:/Tools/jdk25-microsoft/jdk-25.0.4.1+1`, scoped to the build process. Override
+Flutter 3.47.8 at `D:/Tools/flutter-3.47.8` and Microsoft JDK 25.0.5.1+2 at
+`D:/Tools/jdk25-microsoft/jdk-25.0.5.1+2`, scoped to the build process. Override
 the explicit `FlutterRoot` and `JavaHome` parameters for another installation.
 The Android `local.properties` SDK binding must select that same Flutter SDK;
 Flutter's configuration-only preparation updates it before the gated build.
@@ -10,7 +10,10 @@ Do not infer this project's compiler from a different `flutter` on global PATH.
 
 The wrapper pins Gradle 9.8.2 and its official distribution SHA-256. Android
 plugins use AGP 9.5.0 and Kotlin 2.4.21; Java/Kotlin bytecode remains targeted
-at Java 17. Local Gradle runs use the installed shared gate. CI selects Flutter
+at Java 17. Local Gradle runs use the native Coordinator gate: `build_release.ps1` takes the
+`-BuildTicket`/`-BuildAttempt` receipt from `gradle build-prepare` (with
+`JAVA_HOME` set to the JDK above) and passes signing through the git-ignored
+`android/key.properties`, which it removes afterwards. CI selects Flutter
 3.47.8 and Microsoft Java 25 explicitly and runs app and patch-engine release
 unit tests before assembling the signed ARM64 APK.
 
