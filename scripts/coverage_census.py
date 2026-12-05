@@ -26,7 +26,8 @@ model both exist.
 Release classes (owner objective 2026-11-27: full official coverage first). Every
 archive is also classed from its No-Intro name tags and source folder, in this
 order: 'fan' (translation/hack folders or [T-..]/[h..] tags), 'prerelease'
-(Beta/Proto/Demo/Sample/Kiosk/Debug/Program tags, excluded from short-term
+(Beta/Proto/Demo/Sample/Kiosk/Debug/Program tags, "Taikenban" trial titles and
+FamicomBox/FamicomStation kiosk builds and menu carts, excluded from short-term
 support), 'aftermarket' (Aftermarket/Homebrew tags or the iNES2 Aftermarket and
 Private folders), 'unlicensed' (Unl/Pirate) and otherwise 'official' (licensed
 retail, official rereleases, e-Reader and Multiboot); [BIOS] boot-ROM dumps are
@@ -60,7 +61,9 @@ FACT_ONLY = {'e-Reader', 'Multiboot'}  # ROM subfolders whose entries are covere
 
 FAN_FOLDERS = {'Translations', 'T-En', 'Hacks', 'Color Hacks'}
 AFTERMARKET_FOLDERS = ('Aftermarket', 'Private')
-PRERELEASE = re.compile(r'\b(?:Beta|Proto|Demo|Sample|Kiosk|Debug|Program)\b')
+PRERELEASE = re.compile(r'\b(?:Beta|Proto|Demo|Sample|Kiosk|Debug|Program|FamicomBox|FamicomStation)\b')
+# Trial editions name themselves in the title; FamicomBox/Station menu carts are kiosk hardware.
+PRERELEASE_TITLE = re.compile(r'(?:\bTaikenban\b|^(?:FamicomBox|FamicomStation) \()')
 
 
 def release_class(name):
@@ -72,7 +75,7 @@ def release_class(name):
     words = {w.strip() for tag in re.findall(r'\(([^)]*)\)', base) for w in tag.split(',')}
     if top in FAN_FOLDERS or re.search(r'\[(?:T-|h\d*[^\]]*\])', base):
         return 'fan'
-    if any(PRERELEASE.search(w) for w in words):
+    if any(PRERELEASE.search(w) for w in words) or PRERELEASE_TITLE.search(base):
         return 'prerelease'
     if words & {'Aftermarket', 'Homebrew'} or top.startswith(AFTERMARKET_FOLDERS):
         return 'aftermarket'
