@@ -8,7 +8,7 @@ The Android `local.properties` SDK binding must select that same Flutter SDK;
 Flutter's configuration-only preparation updates it before the gated build.
 Do not infer this project's compiler from a different `flutter` on global PATH.
 
-The wrapper pins Gradle 9.8.2 and its official distribution SHA-256. Android
+The wrapper pins Gradle 9.9.3 and its official distribution SHA-256. Android
 plugins use AGP 9.5.0 and Kotlin 2.4.21; Java/Kotlin bytecode remains targeted
 at Java 17. Local Gradle runs use the native Coordinator gate: `build_release.ps1` takes the
 `-BuildTicket`/`-BuildAttempt` receipt from `gradle build-prepare` (with
