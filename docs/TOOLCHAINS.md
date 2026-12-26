@@ -13,7 +13,9 @@ plugins use AGP 9.5.0 and Kotlin 2.4.21; Java/Kotlin bytecode remains targeted
 at Java 17. Local Gradle runs use the native Coordinator gate: `build_release.ps1` takes the
 `-BuildTicket`/`-BuildAttempt` receipt from `gradle build-prepare` (with
 `JAVA_HOME` set to the JDK above) and passes signing through the git-ignored
-`android/key.properties`, which it removes afterwards. CI selects Flutter
+`android/key.properties`, which it removes afterwards. Run the script with
+PowerShell 7 (`pwsh`): Windows PowerShell 5.1 corrupts the shader bundle's JSON
+argument. CI selects Flutter
 3.47.8 and Microsoft Java 25 explicitly and runs app and patch-engine release
 unit tests before assembling the signed ARM64 APK.
 

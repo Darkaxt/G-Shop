@@ -41,6 +41,8 @@ front or silently enable deletion of pre-existing unmanaged files.
   backup-only writes in S10, never ROM/SD mirroring or archive mutation.
   Do not publish ROMs, private library inventories,
   OAuth tokens, account credentials, signing material, or diagnostic exports.
+- Before artwork, pack import, publication or census work, read
+  `docs/COVERAGE_WORKFLOW.md`.
 - Old scraped metadata is not the baseline. Fresh scraping is required.
 - Keep game identity, file identity, metadata provenance, transfer state, and
   installation ownership distinct. Never borrow a base game's score for a hack.

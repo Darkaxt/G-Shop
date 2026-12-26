@@ -575,6 +575,8 @@ consumer remain the delivery boundary.
 
 # Windows catalogue publication
 
+Order of work, review rules and traps: [`docs/COVERAGE_WORKFLOW.md`](../docs/COVERAGE_WORKFLOW.md).
+
 The Drive metadata tree is the shop catalogue (CATALOGUE-READONLY-01). Publish
 it from Windows into the Google Drive for desktop folder; clients only read it.
 `GSHOP_STORE` is a copy of the shared store (`metadata.sqlite`, `artwork/`,
