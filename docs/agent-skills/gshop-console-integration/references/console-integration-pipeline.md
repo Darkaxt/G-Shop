@@ -1,8 +1,9 @@
 # Console integration pipeline and acceptance checklist
 
 Use this entire checklist for each authorized console. Resolve the checkout,
-specification, current plan and `docs/CONSOLE_INTEGRATION_CONTRACT.md` first.
-Apply the current stage and scope; this does not authorize integrating every
+specification and `docs/CONSOLE_INTEGRATION_CONTRACT.md` first. Where an older step
+conflicts with "Current owner rulings" in the core `SKILL.md`, the ruling wins.
+Apply the authorized scope; this does not authorize integrating every
 console at once or create new stages, workers or approval gates.
 
 ## 1. Recover the working baseline and prior decisions
@@ -13,7 +14,7 @@ console at once or create new stages, workers or approval gates.
 - Distinguish already-approved reconstructed packaging from resources that still
   need an actual new model or decision. Preserve source and derivative credits.
 - Record the current console's applicable requirements and acceptance boundaries
-  in the existing ledger. The owner supplies resources; the integrator owns the
+  in its GitHub issue. The owner supplies resources; the integrator owns the
   acquisition, conversion, deployment, recovery and review process.
 
 ## 2. Establish full coverage and the separate testing sample

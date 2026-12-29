@@ -963,7 +963,7 @@ criteria and deliver one normal verified release; no additional approval gate.
 
 S26 implementation contract, 2026-10-21 (already authorized): the G&W gate
 is delivered in normal v1.9.24. S26 is the next authorized implementation stage;
-its current execution status is in IMPLEMENTATION_STATUS.md. Remaining S25 criteria
+its current execution status is in the GitHub issues. Remaining S25 criteria
 are parked only under the owner's sequencing instruction and must resume afterward.
 
 - GSHOP-01: rebrand the maintained product, Dart package, application symbols,
@@ -4022,4 +4022,4 @@ These sources establish API capabilities, not proof that this fork works.
   and rating counts, if needed to meet the score-reliability gate.
 - [Upstream source](https://github.com/AverageConsumer/R-Shop/tree/d615f87277617cbf3a12a6445b3c71d42cf72539):
   the verified code baseline. See [implementation plan](IMPLEMENTATION_PLAN.md)
-  for extension points and [status](IMPLEMENTATION_STATUS.md) for actual evidence.
+  for extension points and the [frozen ledger](IMPLEMENTATION_STATUS.md) for evidence up to November 2026.

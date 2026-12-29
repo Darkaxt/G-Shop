@@ -29,11 +29,14 @@ front or silently enable deletion of pre-existing unmanaged files.
   (revision 188, MODEL-CURATION-01): new 3D models are integrated one console at
   a time, and a missing or uncertain model pauses that console's model work for
   the owner's selection.
-- Read `docs/SPECIFICATION.md` as the authority, then
-  `docs/IMPLEMENTATION_PLAN.md` and `docs/IMPLEMENTATION_STATUS.md`.
-- Implementation was authorized after preparation on 2026-09-08. Use the staged
-  plan without adding routine approval gates. The plan cannot weaken the
-  specification. Standard metadata account credentials have been supplied;
+- Read `docs/SPECIFICATION.md` as the authority. Status and open work are only in the
+  GitHub issues of Darkaxt/G-Shop. `docs/IMPLEMENTATION_PLAN.md` and
+  `docs/IMPLEMENTATION_STATUS.md` are frozen history: search them for old evidence,
+  never add status there.
+- Before console, 3D model, carton or scene work, read
+  `docs/agent-skills/gshop-console-integration/SKILL.md`.
+- Implementation was authorized after preparation on 2026-09-08. Do not
+  add routine approval gates. Standard metadata account credentials have been supplied;
   provider access must be verified, not inferred from credential presence.
 - Preserve upstream behavior, licenses, and existing user data. Work on
   `codex/` branches. No forced pushes or unrelated refactoring.
@@ -57,7 +60,7 @@ front or silently enable deletion of pre-existing unmanaged files.
   report observed settings and never interrupt another build to acquire the gate.
 - Prefer `D:\Temp` for attributable temporary work; keep permanent source here.
   Remove only task-owned temporary artifacts after verification.
-- Reconcile each implemented stage against the specification and record fresh
-  evidence. Do not call implementation complete with required deferrals or
+- Reconcile each implemented item against the specification and record fresh
+  evidence in its GitHub issue. Do not call implementation complete with required deferrals or
   failed acceptance criteria. Commit verified work when applicable; deployment
   and release require their own authorization.

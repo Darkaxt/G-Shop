@@ -1,5 +1,9 @@
 # Implementation status and reconciliation ledger
 
+> **Frozen history since 2026-12-26.** Current status and open work are in the
+> [GitHub issues](https://github.com/Darkaxt/G-Shop/issues). "ACTIVE", "current" and
+> "next" below describe the date of each entry. Do not add entries.
+
 Authority: [SPECIFICATION.md](SPECIFICATION.md).
 Execution order: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 

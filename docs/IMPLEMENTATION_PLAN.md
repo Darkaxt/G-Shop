@@ -1,5 +1,9 @@
 # Staged implementation plan
 
+> **Frozen history since 2026-12-26.** Current status and open work are in the
+> [GitHub issues](https://github.com/Darkaxt/G-Shop/issues). "ACTIVE", "current" and
+> "next" below describe the date of each entry. Do not add entries.
+
 2026-10-29, revision 184, SELECTOR-CAMERA-01: **S26 ACTIVE**, sole active stage.
 The complete bounded selector correction passes: shared 30-degree camera on all
 four installed compositions, connector-derived straight SNES leads and grounded

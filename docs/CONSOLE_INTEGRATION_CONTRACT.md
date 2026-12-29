@@ -430,8 +430,8 @@ Use these existing components; do not introduce another preview/launch owner:
   `lib/features/preview/dual_screen_preview_host.dart` and `preview_screen.dart`.
 - Launch handoff: `lib/features/game_detail/open_managed_game.dart` and
   `lib/services/owned_emulator_launcher.dart`.
-- Evidence/status: `docs/S25_VERIFIED_MODELS.md` and
-  `docs/IMPLEMENTATION_STATUS.md`; private per-file inventories stay private.
+- Status: the GitHub issues. Older evidence: `docs/S25_VERIFIED_MODELS.md` and the
+  frozen `docs/IMPLEMENTATION_STATUS.md`; private per-file inventories stay private.
 
 The reusable agent technique is versioned in
 `docs/agent-skills/gshop-console-integration/SKILL.md`. That skill routes to this
